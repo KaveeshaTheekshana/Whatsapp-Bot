@@ -2197,10 +2197,15 @@
                                     <i class="fa-regular fa-copy"></i>
                                     <span id="copy-btn-text">Copy Code</span>
                                 </button>
+                                <button type="button" class="btn-pill-outline" id="refresh-code-btn"
+                                    style="border-color: rgba(37, 211, 102, 0.45); color: #86efac; font-size: 0.78rem;">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                    <span>නව Code එකක්</span>
+                                </button>
                                 <button type="button" class="btn-pill-outline" id="compat-retry-btn"
-                                    style="border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; font-size: 0.78rem;">
+                                    style="display: none; border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; font-size: 0.78rem;">
                                     <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                    <span>Code වැඩ නැද්ද? Compatibility Code ගන්න</span>
+                                    <span>Couldn't link? Compatibility Code</span>
                                 </button>
                             </div>
                         </div>
@@ -2771,6 +2776,13 @@
                 });
             }
 
+            const refreshCodeBtn = document.getElementById('refresh-code-btn');
+            if (refreshCodeBtn) {
+                refreshCodeBtn.addEventListener('click', () => {
+                    executePairing(false, 'auto', false);
+                });
+            }
+
             const compatRetryBtn = document.getElementById('compat-retry-btn');
             if (compatRetryBtn) {
                 compatRetryBtn.addEventListener('click', () => {
@@ -2791,6 +2803,7 @@
                                 autoCompatAttempted = false;
                                 const banner = document.getElementById('pair-retry-banner');
                                 if (banner) banner.style.display = 'none';
+                                if (compatRetryBtn) compatRetryBtn.style.display = 'none';
                                 document.getElementById('pairing-code-content').style.display = 'none';
                                 document.getElementById('pairing-success-content').style.display = 'block';
                                 const relinkWrap = document.getElementById('force-relink-wrap');
@@ -2799,14 +2812,19 @@
                             } else if (data.status === 'retry_needed') {
                                 clearInterval(pollingInterval);
                                 const banner = document.getElementById('pair-retry-banner');
+                                const targetNextMode = data.nextMode || 'web';
+                                const isMobileNext = targetNextMode === 'android' || targetNextMode === 'business';
+                                if (compatRetryBtn) compatRetryBtn.style.display = 'inline-flex';
                                 if (!autoCompatAttempted) {
                                     autoCompatAttempted = true;
                                     if (banner) {
                                         banner.style.display = 'block';
-                                        banner.innerHTML = '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ අංකයට ගැලපෙන <b>Universal Compatibility Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...';
+                                        banner.innerHTML = isMobileNext
+                                            ? '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ WhatsApp වර්ගයට ගැලපෙන <b>Mobile Companion Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...'
+                                            : '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ අංකයට ගැලපෙන <b>Universal Compatibility Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...';
                                     }
-                                    showToast('Compatibility Mode Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...', true);
-                                    executePairing(false, data.nextMode || 'web', true);
+                                    showToast(isMobileNext ? 'Mobile Companion නව Code එකක් සාදමින් පවතී...' : 'Compatibility Mode Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...', true);
+                                    executePairing(false, targetNextMode, true);
                                 } else if (banner) {
                                     banner.style.display = 'block';
                                     banner.innerHTML = '⚠️ <b>Couldn\'t link device!</b> කරුණාකර WhatsApp &gt; Linked Devices වල පැරණි භාවිතා නොකරන devices ඉවත් කර නැවත Code එකක් ලබාගන්න.';
@@ -2882,7 +2900,9 @@
                         }
                         if (retryBanner && isAutoCompat) {
                             retryBanner.style.display = 'block';
-                            retryBanner.innerHTML = '✅ <b>Universal Compatibility Mode නව Code එක සූදානම්!</b> කරුණාකර ඉහත නව Code එක WhatsApp හි ඇතුළත් කරන්න.';
+                            retryBanner.innerHTML = forcedMode === 'web'
+                                ? '✅ <b>Universal Compatibility Mode නව Code එක සූදානම්!</b> කරුණාකර ඉහත නව Code එක WhatsApp හි ඇතුළත් කරන්න.'
+                                : '✅ <b>Mobile Companion Mode නව Code එක සූදානම්!</b> කරුණාකර ඉහත නව Code එක WhatsApp හි ඇතුළත් කරන්න.';
                         }
                         document.getElementById('pairing-code-content').style.display = 'block';
                         resultBox.style.display = 'block';
