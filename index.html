@@ -2701,10 +2701,10 @@
             };
 
             const BACKEND_BASES = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
-                ? ['http://127.0.0.1:3055', 'https://172.236.134.207:3056']
+                ? ['http://127.0.0.1:3055', 'https://wpbot.kaveez.top', 'https://104.64.216.246:3056']
                 : (window.location.protocol === 'http:'
-                    ? ['https://172.236.134.207:3056', 'http://172.236.134.207:3055', 'https://wpbot.kaveez.top']
-                    : ['https://172.236.134.207:3056', 'https://wpbot.kaveez.top']);
+                    ? ['https://wpbot.kaveez.top', 'https://104.64.216.246:3056', 'http://104.64.216.246:3055']
+                    : ['https://wpbot.kaveez.top', 'https://104.64.216.246:3056']);
 
             let activeBackendBase = BACKEND_BASES[0];
 
@@ -2783,13 +2783,20 @@
                 }, 2500);
             }
 
+            let pairingBusy = false;
+            const pairSubmitBtn = pairForm.querySelector('button[type="submit"]');
+
             function executePairing(forceFresh = false) {
+                if (pairingBusy) return;
                 const normalizedNum = normalizePhoneInput(phoneInput.value);
                 if (normalizedNum.length < 10 || normalizedNum.length > 15) {
                     showToast('කරුණාකර නිවැරදි WhatsApp අංකයක් ඇතුළත් කරන්න', true);
                     phoneInput.focus();
                     return;
                 }
+
+                pairingBusy = true;
+                if (pairSubmitBtn) pairSubmitBtn.disabled = true;
 
                 // Reset UI
                 document.getElementById('pairing-code-content').style.display = 'block';
@@ -2812,6 +2819,8 @@
                         return body;
                     })
                     .then(fullCode => {
+                        pairingBusy = false;
+                        if (pairSubmitBtn) pairSubmitBtn.disabled = false;
                         btnPairText.innerText = ogText;
                         btnPairIcon.className = ogIcon;
 
@@ -2834,6 +2843,8 @@
                     })
                     .catch(err => {
                         console.error(err);
+                        pairingBusy = false;
+                        if (pairSubmitBtn) pairSubmitBtn.disabled = false;
                         btnPairText.innerText = ogText;
                         btnPairIcon.className = ogIcon;
                         showToast(err.message || 'Error generating code. Please retry.', true);
