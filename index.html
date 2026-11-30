@@ -2203,7 +2203,7 @@
                                     <span>නව Code එකක්</span>
                                 </button>
                                 <button type="button" class="btn-pill-outline" id="compat-retry-btn"
-                                    style="border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; font-size: 0.75rem; opacity: 0.9;">
+                                    style="display: none; border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; font-size: 0.75rem; opacity: 0.9;">
                                     <i class="fa-solid fa-shield-halved"></i>
                                     <span>"Couldn't link?" ආවොත් මෙතන Click කරන්න</span>
                                 </button>
@@ -2824,6 +2824,7 @@
                                     showToast(isMobileNext ? 'Tablet/Mobile Companion නව Code එකක් සාදමින් පවතී...' : 'Compatibility Mode Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...', true);
                                     executePairing(false, targetNextMode, true);
                                 } else if (banner) {
+                                    if (compatRetryBtn) compatRetryBtn.style.display = 'inline-flex';
                                     banner.style.display = 'block';
                                     banner.innerHTML = '⚠️ <b>Couldn\'t link device!</b> කරුණාකර WhatsApp &gt; Linked Devices වල පැරණි භාවිතා නොකරන devices ඉවත් කර නැවත Code එකක් ලබාගන්න.';
                                     showToast('Linking failed — old Linked Devices පරීක්ෂා කර නැවත උත්සාහ කරන්න.', true);
@@ -2900,7 +2901,7 @@
                             retryBanner.style.display = 'block';
                             retryBanner.innerHTML = forcedMode === 'web'
                                 ? '✅ <b>Universal Compatibility Mode නව Code එක සූදානම්!</b> කරුණාකර ඉහත නව Code එක WhatsApp හි ඇතුළත් කරන්න.'
-                                : '✅ <b>Mobile Companion Mode නව Code එක සූදානම්!</b> කරුණාකර ඉහත නව Code එක WhatsApp හි ඇතුළත් කරන්න.';
+                                : '✅ <b>Tablet/Mobile Mode නව Code එක සූදානම්!</b> වෙන button ඔබන්නේ නැතුව ඉහත අලුත් Code එක WhatsApp හි ඇතුළත් කරන්න.';
                         }
                         document.getElementById('pairing-code-content').style.display = 'block';
                         resultBox.style.display = 'block';
