@@ -2165,19 +2165,6 @@
 
                 <!-- Center Content: Pairing Generator -->
                 <div class="horizon-center-content reveal-element">
-                    <!-- WhatsApp App Type Selector (Auto by default — prevents Personal vs Business mismatch!) -->
-                    <div id="wa-app-selector" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px; margin-bottom: 12px; border-radius: 999px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(10px);">
-                        <button type="button" class="wa-mode-pill active" data-wa-mode="auto" style="padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-size: 0.76rem; font-weight: 600; background: #25D366; color: #05130a; transition: all 0.2s;">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto
-                        </button>
-                        <button type="button" class="wa-mode-pill" data-wa-mode="android" style="padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-size: 0.76rem; font-weight: 600; background: transparent; color: #cbd5e1; transition: all 0.2s;">
-                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                        </button>
-                        <button type="button" class="wa-mode-pill" data-wa-mode="business" style="padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-size: 0.76rem; font-weight: 600; background: transparent; color: #cbd5e1; transition: all 0.2s;">
-                            <i class="fa-solid fa-briefcase"></i> WA Business
-                        </button>
-                    </div>
-
                     <!-- Pairing Form -->
                     <form id="pairing-form" class="pair-capsule-form" autocomplete="off">
                         <div class="prefix-badge"><i class="fa-brands fa-whatsapp" style="color: #25D366; font-size: 1.15rem;"></i></div>
@@ -2769,20 +2756,6 @@
                 return digits;
             }
 
-            let selectedAppMode = 'auto';
-            const waModePills = document.querySelectorAll('.wa-mode-pill');
-            waModePills.forEach(pill => {
-                pill.addEventListener('click', () => {
-                    selectedAppMode = pill.getAttribute('data-wa-mode') || 'auto';
-                    waModePills.forEach(p => {
-                        const isAct = p === pill;
-                        p.classList.toggle('active', isAct);
-                        p.style.background = isAct ? '#25D366' : 'transparent';
-                        p.style.color = isAct ? '#05130a' : '#cbd5e1';
-                    });
-                });
-            });
-
             pairForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const normalizedNum = normalizePhoneInput(phoneInput.value);
@@ -2793,20 +2766,20 @@
                     return;
                 }
 
-                executePairing(false, selectedAppMode, false);
+                executePairing(false, 'auto', false);
             });
 
             const forceRelinkBtn = document.getElementById('force-relink-btn');
             if (forceRelinkBtn) {
                 forceRelinkBtn.addEventListener('click', () => {
-                    executePairing(true, selectedAppMode, false);
+                    executePairing(true, 'auto', false);
                 });
             }
 
             const refreshCodeBtn = document.getElementById('refresh-code-btn');
             if (refreshCodeBtn) {
                 refreshCodeBtn.addEventListener('click', () => {
-                    executePairing(false, selectedAppMode, false);
+                    executePairing(false, 'auto', false);
                 });
             }
 
