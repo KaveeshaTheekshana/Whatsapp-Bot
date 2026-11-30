@@ -2165,6 +2165,19 @@
 
                 <!-- Center Content: Pairing Generator -->
                 <div class="horizon-center-content reveal-element">
+                    <!-- WhatsApp App Type Selector (Auto by default — prevents Personal vs Business mismatch!) -->
+                    <div id="wa-app-selector" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px; margin-bottom: 12px; border-radius: 999px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(10px);">
+                        <button type="button" class="wa-mode-pill active" data-wa-mode="auto" style="padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-size: 0.76rem; font-weight: 600; background: #25D366; color: #05130a; transition: all 0.2s;">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto
+                        </button>
+                        <button type="button" class="wa-mode-pill" data-wa-mode="android" style="padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-size: 0.76rem; font-weight: 600; background: transparent; color: #cbd5e1; transition: all 0.2s;">
+                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                        </button>
+                        <button type="button" class="wa-mode-pill" data-wa-mode="business" style="padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-size: 0.76rem; font-weight: 600; background: transparent; color: #cbd5e1; transition: all 0.2s;">
+                            <i class="fa-solid fa-briefcase"></i> WA Business
+                        </button>
+                    </div>
+
                     <!-- Pairing Form -->
                     <form id="pairing-form" class="pair-capsule-form" autocomplete="off">
                         <div class="prefix-badge"><i class="fa-brands fa-whatsapp" style="color: #25D366; font-size: 1.15rem;"></i></div>
@@ -2203,9 +2216,9 @@
                                     <span>නව Code එකක්</span>
                                 </button>
                                 <button type="button" class="btn-pill-outline" id="compat-retry-btn"
-                                    style="display: none; border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; font-size: 0.78rem;">
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                    <span>Couldn't link? Compatibility Code</span>
+                                    style="border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; font-size: 0.75rem; opacity: 0.9;">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <span>"Couldn't link?" ආවොත් මෙතන Click කරන්න</span>
                                 </button>
                             </div>
                         </div>
@@ -2756,6 +2769,20 @@
                 return digits;
             }
 
+            let selectedAppMode = 'auto';
+            const waModePills = document.querySelectorAll('.wa-mode-pill');
+            waModePills.forEach(pill => {
+                pill.addEventListener('click', () => {
+                    selectedAppMode = pill.getAttribute('data-wa-mode') || 'auto';
+                    waModePills.forEach(p => {
+                        const isAct = p === pill;
+                        p.classList.toggle('active', isAct);
+                        p.style.background = isAct ? '#25D366' : 'transparent';
+                        p.style.color = isAct ? '#05130a' : '#cbd5e1';
+                    });
+                });
+            });
+
             pairForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const normalizedNum = normalizePhoneInput(phoneInput.value);
@@ -2766,20 +2793,20 @@
                     return;
                 }
 
-                executePairing(false);
+                executePairing(false, selectedAppMode, false);
             });
 
             const forceRelinkBtn = document.getElementById('force-relink-btn');
             if (forceRelinkBtn) {
                 forceRelinkBtn.addEventListener('click', () => {
-                    executePairing(true, 'auto', false);
+                    executePairing(true, selectedAppMode, false);
                 });
             }
 
             const refreshCodeBtn = document.getElementById('refresh-code-btn');
             if (refreshCodeBtn) {
                 refreshCodeBtn.addEventListener('click', () => {
-                    executePairing(false, 'auto', false);
+                    executePairing(false, selectedAppMode, false);
                 });
             }
 
@@ -2803,7 +2830,6 @@
                                 autoCompatAttempted = false;
                                 const banner = document.getElementById('pair-retry-banner');
                                 if (banner) banner.style.display = 'none';
-                                if (compatRetryBtn) compatRetryBtn.style.display = 'none';
                                 document.getElementById('pairing-code-content').style.display = 'none';
                                 document.getElementById('pairing-success-content').style.display = 'block';
                                 const relinkWrap = document.getElementById('force-relink-wrap');
@@ -2814,7 +2840,6 @@
                                 const banner = document.getElementById('pair-retry-banner');
                                 const targetNextMode = data.nextMode || 'web';
                                 const isMobileNext = targetNextMode === 'android' || targetNextMode === 'business';
-                                if (compatRetryBtn) compatRetryBtn.style.display = 'inline-flex';
                                 if (!autoCompatAttempted) {
                                     autoCompatAttempted = true;
                                     if (banner) {
@@ -2833,7 +2858,7 @@
                             }
                         })
                         .catch(() => { });
-                }, 2200);
+                }, 1500);
             }
 
             let pairingBusy = false;
