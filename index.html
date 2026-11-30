@@ -2202,11 +2202,6 @@
                                     <i class="fa-solid fa-rotate-right"></i>
                                     <span>නව Code එකක්</span>
                                 </button>
-                                <button type="button" class="btn-pill-outline" id="compat-retry-btn"
-                                    style="display: none; border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; font-size: 0.75rem; opacity: 0.9;">
-                                    <i class="fa-solid fa-shield-halved"></i>
-                                    <span>"Couldn't link?" ආවොත් මෙතන Click කරන්න</span>
-                                </button>
                             </div>
                         </div>
                         <div id="pairing-success-content"
@@ -2783,15 +2778,7 @@
                 });
             }
 
-            const compatRetryBtn = document.getElementById('compat-retry-btn');
-            if (compatRetryBtn) {
-                compatRetryBtn.addEventListener('click', () => {
-                    executePairing(false, 'web', false);
-                });
-            }
-
             let pollingInterval;
-            let autoRetryCount = 0;
 
             function startStatusPolling(normalizedNum) {
                 pollingInterval = setInterval(() => {
@@ -2800,7 +2787,6 @@
                         .then(data => {
                             if (data.status === 'connected') {
                                 clearInterval(pollingInterval);
-                                autoRetryCount = 0;
                                 const banner = document.getElementById('pair-retry-banner');
                                 if (banner) banner.style.display = 'none';
                                 document.getElementById('pairing-code-content').style.display = 'none';
@@ -2808,37 +2794,16 @@
                                 const relinkWrap = document.getElementById('force-relink-wrap');
                                 if (relinkWrap) relinkWrap.style.display = 'none';
                                 showToast('සාර්ථකව සම්බන්ධ වුණා!');
-                            } else if (data.status === 'retry_needed') {
-                                clearInterval(pollingInterval);
-                                const banner = document.getElementById('pair-retry-banner');
-                                const targetNextMode = data.nextMode || 'web';
-                                const isMobileNext = ['android', 'business', 'android_tablet', 'business_tablet'].includes(targetNextMode);
-                                if (autoRetryCount < 2) {
-                                    autoRetryCount++;
-                                    if (banner) {
-                                        banner.style.display = 'block';
-                                        banner.innerHTML = isMobileNext
-                                            ? '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ දුරකථනයට ගැලපෙන <b>Tablet/Mobile Companion Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...'
-                                            : '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ අංකයට ගැලපෙන <b>Universal Compatibility Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...';
-                                    }
-                                    showToast(isMobileNext ? 'Tablet/Mobile Companion නව Code එකක් සාදමින් පවතී...' : 'Compatibility Mode Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...', true);
-                                    executePairing(false, targetNextMode, true);
-                                } else if (banner) {
-                                    if (compatRetryBtn) compatRetryBtn.style.display = 'inline-flex';
-                                    banner.style.display = 'block';
-                                    banner.innerHTML = '⚠️ <b>Couldn\'t link device!</b> කරුණාකර WhatsApp &gt; Linked Devices වල පැරණි භාවිතා නොකරන devices ඉවත් කර නැවත Code එකක් ලබාගන්න.';
-                                    showToast('Linking failed — old Linked Devices පරීක්ෂා කර නැවත උත්සාහ කරන්න.', true);
-                                }
                             }
                         })
                         .catch(() => { });
-                }, 1500);
+                }, 1800);
             }
 
             let pairingBusy = false;
             const pairSubmitBtn = pairForm.querySelector('button[type="submit"]');
 
-            function executePairing(forceFresh = false, forcedMode = 'auto', isAutoCompat = false) {
+            function executePairing(forceFresh = false, forcedMode = 'auto') {
                 if (pairingBusy) return;
                 const normalizedNum = normalizePhoneInput(phoneInput.value);
                 if (normalizedNum.length < 10 || normalizedNum.length > 15) {
@@ -2847,9 +2812,6 @@
                     return;
                 }
 
-                if (!isAutoCompat && forcedMode === 'auto') {
-                    autoRetryCount = 0;
-                }
                 pairingBusy = true;
                 if (pairSubmitBtn) pairSubmitBtn.disabled = true;
 
@@ -2859,14 +2821,14 @@
                 const relinkWrap = document.getElementById('force-relink-wrap');
                 if (relinkWrap) relinkWrap.style.display = 'none';
                 const retryBanner = document.getElementById('pair-retry-banner');
-                if (retryBanner && !isAutoCompat) retryBanner.style.display = 'none';
+                if (retryBanner) retryBanner.style.display = 'none';
                 const modeLabel = document.getElementById('pair-mode-label');
                 if (pollingInterval) clearInterval(pollingInterval);
 
                 // Show processing spinner
                 const ogText = btnPairText.innerText;
                 const ogIcon = btnPairIcon.className;
-                btnPairText.innerText = forceFresh ? 'Resetting Session...' : (forcedMode === 'web' ? 'Compatibility Code...' : 'Generating Code...');
+                btnPairText.innerText = forceFresh ? 'Resetting Session...' : 'Generating Code...';
                 btnPairIcon.className = 'fa-solid fa-circle-notch fa-spin';
 
                 const pairQuery = `/pair?number=${encodeURIComponent(normalizedNum)}&mode=${encodeURIComponent(forcedMode)}${forceFresh ? '&force=1' : ''}`;
@@ -2892,17 +2854,7 @@
                         }
 
                         displayCode.innerText = fullCode;
-                        if (modeLabel) {
-                            modeLabel.innerText = forcedMode === 'web'
-                                ? 'COMPATIBILITY PAIRING CODE READY'
-                                : 'PAIRING CODE GENERATED';
-                        }
-                        if (retryBanner && isAutoCompat) {
-                            retryBanner.style.display = 'block';
-                            retryBanner.innerHTML = forcedMode === 'web'
-                                ? '✅ <b>Universal Compatibility Mode නව Code එක සූදානම්!</b> කරුණාකර ඉහත නව Code එක WhatsApp හි ඇතුළත් කරන්න.'
-                                : '✅ <b>Tablet/Mobile Mode නව Code එක සූදානම්!</b> වෙන button ඔබන්නේ නැතුව ඉහත අලුත් Code එක WhatsApp හි ඇතුළත් කරන්න.';
-                        }
+                        if (modeLabel) modeLabel.innerText = 'PAIRING CODE GENERATED';
                         document.getElementById('pairing-code-content').style.display = 'block';
                         resultBox.style.display = 'block';
                         resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
