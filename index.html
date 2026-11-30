@@ -2791,7 +2791,7 @@
             }
 
             let pollingInterval;
-            let autoCompatAttempted = false;
+            let autoRetryCount = 0;
 
             function startStatusPolling(normalizedNum) {
                 pollingInterval = setInterval(() => {
@@ -2800,7 +2800,7 @@
                         .then(data => {
                             if (data.status === 'connected') {
                                 clearInterval(pollingInterval);
-                                autoCompatAttempted = false;
+                                autoRetryCount = 0;
                                 const banner = document.getElementById('pair-retry-banner');
                                 if (banner) banner.style.display = 'none';
                                 document.getElementById('pairing-code-content').style.display = 'none';
@@ -2812,16 +2812,16 @@
                                 clearInterval(pollingInterval);
                                 const banner = document.getElementById('pair-retry-banner');
                                 const targetNextMode = data.nextMode || 'web';
-                                const isMobileNext = targetNextMode === 'android' || targetNextMode === 'business';
-                                if (!autoCompatAttempted) {
-                                    autoCompatAttempted = true;
+                                const isMobileNext = ['android', 'business', 'android_tablet', 'business_tablet'].includes(targetNextMode);
+                                if (autoRetryCount < 2) {
+                                    autoRetryCount++;
                                     if (banner) {
                                         banner.style.display = 'block';
                                         banner.innerHTML = isMobileNext
-                                            ? '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ WhatsApp වර්ගයට ගැලපෙන <b>Mobile Companion Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...'
+                                            ? '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ දුරකථනයට ගැලපෙන <b>Tablet/Mobile Companion Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...'
                                             : '⚠️ <b>WhatsApp මගින් පෙර Code එක reject කළා.</b><br>ඔබේ අංකයට ගැලපෙන <b>Universal Compatibility Mode</b> නව Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...';
                                     }
-                                    showToast(isMobileNext ? 'Mobile Companion නව Code එකක් සාදමින් පවතී...' : 'Compatibility Mode Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...', true);
+                                    showToast(isMobileNext ? 'Tablet/Mobile Companion නව Code එකක් සාදමින් පවතී...' : 'Compatibility Mode Code එකක් ස්වයංක්‍රියව සාදමින් පවතී...', true);
                                     executePairing(false, targetNextMode, true);
                                 } else if (banner) {
                                     banner.style.display = 'block';
@@ -2847,7 +2847,7 @@
                 }
 
                 if (!isAutoCompat && forcedMode === 'auto') {
-                    autoCompatAttempted = false;
+                    autoRetryCount = 0;
                 }
                 pairingBusy = true;
                 if (pairSubmitBtn) pairSubmitBtn.disabled = true;
