@@ -2725,7 +2725,14 @@
                             activeBackendBase = base;
                             return res;
                         }
-                        lastErr = new Error(`HTTP ${res.status}`);
+                        let errBody = '';
+                        try { errBody = (await res.text() || '').trim(); } catch (e) { }
+                        const isHtmlProxyErr = /<!doctype|<html/i.test(errBody);
+                        if (errBody && !isHtmlProxyErr && res.status !== 502 && res.status !== 504) {
+                            lastErr = new Error(errBody);
+                        } else {
+                            lastErr = new Error(`HTTP ${res.status}`);
+                        }
                     } catch (err) {
                         lastErr = err;
                     }
@@ -2779,8 +2786,10 @@
             }
 
             let pollingInterval;
+            let autoFallbackRetriedForNum = '';
 
             function startStatusPolling(normalizedNum) {
+                if (pollingInterval) clearInterval(pollingInterval);
                 pollingInterval = setInterval(() => {
                     fetch(`${activeBackendBase}/status?number=${encodeURIComponent(normalizedNum)}`)
                         .then(res => res.json())
@@ -2794,6 +2803,19 @@
                                 const relinkWrap = document.getElementById('force-relink-wrap');
                                 if (relinkWrap) relinkWrap.style.display = 'none';
                                 showToast('සාර්ථකව සම්බන්ධ වුණා!');
+                            } else if (data.status === 'retry_needed') {
+                                clearInterval(pollingInterval);
+                                const banner = document.getElementById('pair-retry-banner');
+                                if (banner) {
+                                    banner.style.display = 'block';
+                                    banner.innerText = '⚠️ WhatsApp විසින් පෙර සම්බන්ධතාවය ප්‍රතික්ෂේප කළේය. ගැලපෙන නව Code එකක් ලබා දෙනු ඇත...';
+                                }
+                                if (autoFallbackRetriedForNum !== normalizedNum && !pairingBusy) {
+                                    autoFallbackRetriedForNum = normalizedNum;
+                                    setTimeout(() => {
+                                        executePairing(false, 'auto', true);
+                                    }, 900);
+                                }
                             }
                         })
                         .catch(() => { });
@@ -2803,7 +2825,7 @@
             let pairingBusy = false;
             const pairSubmitBtn = pairForm.querySelector('button[type="submit"]');
 
-            function executePairing(forceFresh = false, forcedMode = 'auto') {
+            function executePairing(forceFresh = false, forcedMode = 'auto', isAutoFallback = false) {
                 if (pairingBusy) return;
                 const normalizedNum = normalizePhoneInput(phoneInput.value);
                 if (normalizedNum.length < 10 || normalizedNum.length > 15) {
@@ -2811,6 +2833,7 @@
                     phoneInput.focus();
                     return;
                 }
+                if (!isAutoFallback) autoFallbackRetriedForNum = '';
 
                 pairingBusy = true;
                 if (pairSubmitBtn) pairSubmitBtn.disabled = true;
@@ -2821,7 +2844,7 @@
                 const relinkWrap = document.getElementById('force-relink-wrap');
                 if (relinkWrap) relinkWrap.style.display = 'none';
                 const retryBanner = document.getElementById('pair-retry-banner');
-                if (retryBanner) retryBanner.style.display = 'none';
+                if (retryBanner && !isAutoFallback) retryBanner.style.display = 'none';
                 const modeLabel = document.getElementById('pair-mode-label');
                 if (pollingInterval) clearInterval(pollingInterval);
 
@@ -2854,7 +2877,11 @@
                         }
 
                         displayCode.innerText = fullCode;
-                        if (modeLabel) modeLabel.innerText = 'PAIRING CODE GENERATED';
+                        if (modeLabel) modeLabel.innerText = isAutoFallback ? 'ALTERNATE COMPANION CODE READY' : 'PAIRING CODE GENERATED';
+                        if (retryBanner && isAutoFallback) {
+                            retryBanner.style.display = 'block';
+                            retryBanner.innerText = '⚡ ගැලපෙන Tablet/Companion ආකාරයෙන් නව Code එක ලබා ගන්නා ලදී — කරුණාකර මෙම Code එක Linked Devices වෙත ඇතුළත් කරන්න.';
+                        }
                         document.getElementById('pairing-code-content').style.display = 'block';
                         resultBox.style.display = 'block';
                         resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
