@@ -2807,8 +2807,7 @@
                                 clearInterval(pollingInterval);
                                 const banner = document.getElementById('pair-retry-banner');
                                 if (banner) {
-                                    banner.style.display = 'block';
-                                    banner.innerText = '⚠️ WhatsApp විසින් පෙර සම්බන්ධතාවය ප්‍රතික්ෂේප කළේය. ගැලපෙන නව Code එකක් ලබා දෙනු ඇත...';
+                                    banner.style.display = 'none';
                                 }
                                 if (autoFallbackRetriedForNum !== normalizedNum && !pairingBusy) {
                                     autoFallbackRetriedForNum = normalizedNum;
@@ -2877,16 +2876,13 @@
                         }
 
                         displayCode.innerText = fullCode;
-                        if (modeLabel) modeLabel.innerText = isAutoFallback ? 'ALTERNATE COMPANION CODE READY' : 'PAIRING CODE GENERATED';
-                        if (retryBanner && isAutoFallback) {
-                            retryBanner.style.display = 'block';
-                            retryBanner.innerText = '⚡ ගැලපෙන Tablet/Companion ආකාරයෙන් නව Code එක ලබා ගන්නා ලදී — කරුණාකර මෙම Code එක Linked Devices වෙත ඇතුළත් කරන්න.';
-                        }
+                        if (modeLabel) modeLabel.innerText = 'PAIRING CODE GENERATED';
+                        if (retryBanner) retryBanner.style.display = 'none';
                         document.getElementById('pairing-code-content').style.display = 'block';
                         resultBox.style.display = 'block';
                         resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-                        showToast(forcedMode === 'web' ? 'Compatibility pairing code generated!' : 'Pairing code generated successfully!');
+                        showToast('Pairing code generated successfully!');
                         startStatusPolling(normalizedNum);
                     })
                     .catch(err => {
